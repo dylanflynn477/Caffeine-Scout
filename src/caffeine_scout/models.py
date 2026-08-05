@@ -207,3 +207,12 @@ class HistoryRow(BaseModel):
     median_30d: Decimal
     change_from_previous: Decimal | None
     last_seen: datetime
+
+
+class PriceHistoryPoint(BaseModel):
+    fingerprint: str
+    brand: str
+    product_name: str
+    retailer: str
+    price_per_can: Decimal = Field(gt=0)
+    observed_at: datetime

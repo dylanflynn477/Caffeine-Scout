@@ -8,8 +8,15 @@ version = "0.1.0"
 description = "Find energy-drink deals before your wallet gets mugged."
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
-authors = [{ name = "Caffeine Scout contributors" }]
+license = "MIT"
+authors = [{ name = "Dylan Flynn" }]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
 dependencies = [
   "beautifulsoup4>=4.12,<5",
   "httpx>=0.27,<1",
@@ -20,8 +27,14 @@ dependencies = [
   "rapidfuzz>=3.10,<4",
   "rich>=13.9,<15",
   "sqlalchemy>=2.0,<3",
+  "streamlit>=1.41,<2",
   "typer>=0.12,<1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/dylanflynn477/Caffeine-Scout"
+Repository = "https://github.com/dylanflynn477/Caffeine-Scout"
+Issues = "https://github.com/dylanflynn477/Caffeine-Scout/issues"
 
 [project.optional-dependencies]
 dev = [
