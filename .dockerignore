@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+*.db
+*.sqlite3
+.caffeine_scout_cache
+.env
+config.yaml
+.mypy_cache
+.pytest_cache
+.ruff_cache

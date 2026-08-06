@@ -1,72 +1,134 @@
-# Caffeine Scout
+<p align="center">
+  <img src="assets/social-preview.png" alt="Caffeine Scout — open-source energy-drink price intelligence" width="100%">
+</p>
 
-> **Find energy-drink deals before your wallet gets mugged.**
+<h1 align="center">Caffeine Scout</h1>
 
-Caffeine Scout is a location-aware Python CLI that collects energy-drink offers,
-normalizes mixed pack sizes to a price per can, remembers price history, and assigns
-every offer a mathematically deterministic (and intentionally dramatic) Robbery Index.
-It starts with Alani Nu, Ghost, C4, Monster, and ZIP code 19103, but brands, locations, filters,
-and retailer adapters are configuration—not application assumptions.
+<p align="center"><strong>Find energy-drink deals before your wallet gets mugged.</strong></p>
 
-A dated, reproducible public-retailer verification is recorded in
-[LIVE_SCAN_EVIDENCE.md](LIVE_SCAN_EVIDENCE.md).
+<p align="center">
+  <a href="https://github.com/dylanflynn477/Caffeine-Scout/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dylanflynn477/Caffeine-Scout/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Ruff" src="https://img.shields.io/badge/lint-Ruff-261230?logo=ruff&logoColor=white">
+  <img alt="mypy strict" src="https://img.shields.io/badge/types-mypy%20strict-2A6DB2">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
 
-## Sample output
+> **Live demo:** not deployed yet. The default local dashboard is a deterministic,
+> no-network demo and takes about a minute to launch. See [Deploy](#deploy) to publish
+> your own copy.
 
-```text
-Caffeine Scout — ZIP 19103 | sources 2/2 | offers 4 | 2026-07-12 14:30:00 EDT
-┏━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━┓
-┃ Score ┃ Brand    ┃ Product / flavor           ┃ Pack  ┃ Effective ┃ Per can ┃
-┡━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━┩
-│  89   │ Alani Nu │ Cherry Slush               │ 12×12 │    $16.99 │   $1.42 │
-│  75   │ C4       │ Variety Pack               │ 12    │    $24.48 │   $2.04 │
-└───────┴──────────┴────────────────────────────┴───────┴───────────┴─────────┘
-Deal alerts (1)
-  ⚡ Alani Nu Cherry Slush — 1.42/can, score 89
+Caffeine Scout is a Python price-intelligence product for energy drinks. It turns
+messy retailer listings—single cans, 12-packs, shipping, coupons, memberships, and
+multi-buy promotions—into comparable prices per can, keeps historical snapshots, and
+explains every deal with a deterministic 0–100 **Robbery Index**.
+
+The initial market is ZIP `19103` and the initial brands are Alani Nu, Ghost, C4, and
+Monster. Both are configuration, not hard-coded product assumptions.
+
+## 30-second tour
+
+```bash
+python -m pip install -e .
+caffeine-scout dashboard
 ```
 
-The full table also includes retailer, fulfillment, distance or shipping, availability,
-and price conditions. Rich automatically degrades cleanly when color is unavailable.
+The browser opens in **Demo Data** mode. No retailer request happens on startup. You can
+filter nine normalized offers across six clearly labeled demo retailers, inspect the
+exact score components, and explore four weeks of history. Live access is a separate,
+explicit button.
+
+<p align="center">
+  <img src="assets/dashboard.png" alt="Caffeine Scout Streamlit dashboard in deterministic demo mode" width="100%">
+</p>
+
+### Why this is technically interesting
+
+- **One domain model, two interfaces.** The Rich CLI and Streamlit dashboard use the
+  same Pydantic offers, Decimal price math, SQLAlchemy history, and scoring function.
+- **Comparable prices from inconsistent products.** Shared normalization extracts brand,
+  flavor, pack count, can size, caffeine, coupons, shipping, and promotion quantity.
+- **Failure is data, not a crash.** Async adapters run concurrently and report isolated
+  source errors while healthy sources finish.
+- **A score you can audit.** The dashboard shows absolute value, historical savings,
+  advertised discount, convenience, and every applied penalty.
+- **A useful demo with zero setup risk.** The portfolio dataset passes through the real
+  normalization, scoring, deduplication, and persistence pipeline without using a
+  network connection.
+- **Ethical access by design.** Robots decisions, conservative pacing, refusal detection,
+  caching, and hard stops for CAPTCHAs/authentication live below the adapters.
+
+## Why I built it
+
+I wanted to turn a mundane purchase decision into a small but credible data product.
+Retailer prices look comparable until one listing is a single can, another requires five
+items, another hides shipping, and a fourth only applies to subscribers. That made the
+problem a good test of domain modeling, fault-tolerant ingestion, honest data provenance,
+and product design—not just web parsing.
+
+The deliberately silly name “Robbery Index” is the interface; the implementation stays
+serious. Currency uses `Decimal`, malformed offers are quarantined, historical points are
+time-windowed, and the score is deterministic and bounded.
+
+## Product highlights
+
+| Capability | What it demonstrates |
+|---|---|
+| Location-aware scanning | Configurable ZIP, distance, fulfillment, and store metadata |
+| Pack normalization | Robust extraction of cases, single cans, sizes, and multi-buy quantity |
+| Effective price | Listed price + unavoidable shipping − immediate coupon |
+| Robbery Index | Absolute, historical, discount, convenience, and penalty components |
+| Price history | Products, retailers, stores, snapshots, scan runs, and source errors in SQLite |
+| Resilient ingestion | Concurrent adapters with per-source failure boundaries |
+| Multiple outputs | Rich terminal, Streamlit dashboard, JSON, and CSV |
+| Safe defaults | Offline demo first; live sources disabled or explicitly activated |
+
+The CLI remains a first-class interface:
+
+<p align="center">
+  <img src="assets/cli-demo.svg" alt="Caffeine Scout Rich terminal output from deterministic demo data" width="100%">
+</p>
 
 ## Architecture
 
+<p align="center">
+  <img src="assets/architecture.svg" alt="Caffeine Scout architecture diagram" width="100%">
+</p>
+
+Retailer modules may only translate permitted public data into `RawOffer` values. Shared
+application code owns normalization, validation, deduplication, price math, history,
+scoring, alerts, and persistence. This keeps retailer quirks from leaking into the core.
+
 ```mermaid
 flowchart LR
-    CLI["Typer CLI"] --> Config["Pydantic configuration"]
-    Config --> Scan["Concurrent scan service"]
-    Scan --> Sources["RetailerSource adapters"]
-    Sources --> Crawler["EthicalPageCrawler"]
-    Crawler --> Robots["Robots + refusal policy"]
-    Crawler --> Pipeline["Static → embedded JSON → Playwright → first-party JSON"]
-    Sources --> Raw["RawOffer boundary"]
-    Raw --> Normalize["Filter, parse, normalize"]
-    Normalize --> Dedup["Fingerprint and deduplicate"]
-    Dedup --> History["SQLite history lookup"]
-    History --> Score["Robbery Index"]
-    Score --> DB["SQLAlchemy snapshots"]
-    Score --> Output["Rich / JSON / CSV"]
-    Output --> Alerts["TerminalAlertSink"]
+    A["RetailerSource adapters"] --> B["Concurrent scan service"]
+    B --> C["RawOffer validation boundary"]
+    C --> D["Normalize + filter + dedupe"]
+    D --> E["Historical median"]
+    E --> F["Robbery Index"]
+    F --> G["SQLAlchemy / SQLite"]
+    F --> H["Rich CLI"]
+    G --> I["Streamlit dashboard"]
+    B -. isolated failure .-> J["Source errors"]
 ```
 
-An adapter cannot write final offers directly. It maps permitted retailer data into a
-`RawOffer`; shared code applies filters, product parsing, currency math, validation,
-deduplication, history, scoring, and persistence. Each adapter runs behind a failure
-boundary, so a broken source is reported without discarding healthy results.
+Read the [architecture deep dive](docs/architecture.md) for module ownership, data flow,
+database tables, and the adapter contract.
 
-## Install
+## Quick start
 
 Python 3.12 or newer is required.
 
-With [uv](https://docs.astral.sh/uv/):
+### With uv
 
 ```bash
-uv sync --extra dev
+uv venv
+uv pip install -e ".[dev]"
 uv run playwright install chromium
-uv run caffeine-scout init-config
-uv run caffeine-scout scan
+uv run caffeine-scout dashboard
 ```
 
-With standard pip:
+### With pip
 
 ```bash
 python -m venv .venv
@@ -74,79 +136,14 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python -m playwright install chromium
-caffeine-scout init-config
-caffeine-scout scan
+caffeine-scout dashboard
 ```
 
-Playwright's browser is only needed by adapters configured for JavaScript-rendered
-public pages. The offline mock source and static JSON-LD parsing do not require it.
+Playwright is only used when an enabled, permitted public page genuinely requires
+JavaScript. The demo, MockSource, static fixture tests, and ordinary JSON-LD parsing do
+not require a browser.
 
-## Configuration
-
-`config.example.yaml` is a safe, working configuration. `init-config` copies it to
-ignored `config.yaml`:
-
-```bash
-caffeine-scout init-config
-caffeine-scout init-config --destination my-scout.yaml
-caffeine-scout scan --config my-scout.yaml
-```
-
-Every command that reads application state accepts `--config`. You may also set
-`CAFFEINE_SCOUT_CONFIG`. Put credentials in environment variables or a local `.env`,
-never YAML committed to source control; `.env.example` lists supported names.
-
-The SQLite URL defaults to `sqlite:///caffeine_scout.db` and can be overridden with a
-top-level `database_url`. Source adapters are individually enabled or disabled.
-
-### Ethical crawler policy
-
-`EthicalPageCrawler` is shared by public-page adapters and applies a progressive,
-non-bypassable policy:
-
-1. Evaluate `robots.txt` for the exact product path. An explicit `Disallow` stops.
-2. Fetch public HTML once with HTTPX and inspect recursive schema.org product offers.
-3. Inspect narrowly scoped public product hydration data such as `__NEXT_DATA__`.
-4. If no price exists, render the same anonymous page with ordinary Playwright.
-5. Observe same/first-party public product JSON loaded by that page without replaying
-   requests, collecting authorization state, or becoming a generalized endpoint crawler.
-
-An unavailable or 4xx `robots.txt` is recorded as `unknown`, not automatically
-prohibited. The crawler then makes at most one polite product-page request and stops on
-401, 403, 429, CAPTCHA, authentication, or access-denied content. It never uses stealth
-plugins, proxy rotation, automated login, authenticated pages, or CAPTCHA workarounds.
-
-Defaults enforce one request per domain at a time, three seconds between same-domain
-requests, 12-hour successful-page caching, limited exponential backoff for 5xx errors,
-and at most ten exact pages per source per scan. The CAPTCHA, access-denial, and explicit
-robots protections cannot be disabled in configuration.
-
-### Included retailer website samples
-
-The example configuration includes current official links for GNC, The Vitamin Shoppe,
-GIANT, ACME, CVS, and Target. Target and CVS use bounded catalog discovery; ACME remains
-experimental and disabled by default:
-
-- GNC has exact Ghost, Alani Nu, and C4 product-page examples. Its nearby store is at
-  1625 Chestnut Street, Philadelphia, PA 19103.
-- The Vitamin Shoppe has an exact Ghost product-page example and a store at 1701
-  Chestnut Street, Philadelphia, PA 19103.
-- GIANT has an exact Alani Nu delivery-page example plus its energy-drink catalog; its
-  official locator lists a store at 60 N 23rd Street, Philadelphia, PA 19103.
-- Target scans its canonical energy-drink category with static product cards first,
-  plus its canonical Monster brand page, followed by the shared embedded-data and
-  Playwright fallbacks when permitted.
-- CVS scans its official sport and energy-drink catalog. Availability remains unknown
-  unless the page says in stock, available, unavailable, or out of stock explicitly.
-- ACME uses the same bounded pipeline but remains experimental until a live permitted
-  page yields a real normalized offer. It is disabled in the example configuration.
-
-Discovery is limited to three pages per adapter per scan. Product links are canonicalized
-without tracking parameters, selectors stay isolated in each retailer module, and
-powders, sticks, packets, supplements, and irrelevant brands are rejected before shared
-normalization. A live failure remains isolated from other sources.
-
-## Commands
+### CLI examples
 
 ```bash
 caffeine-scout scan
@@ -156,101 +153,146 @@ caffeine-scout scan --pickup-only
 caffeine-scout scan --minimum-score 80
 caffeine-scout scan --format json
 caffeine-scout scan --format csv
-caffeine-scout history
 caffeine-scout history --brand Ghost
 caffeine-scout sources
-caffeine-scout diagnose-source GNC
-caffeine-scout diagnose-source "The Vitamin Shoppe"
 caffeine-scout diagnose-source target
-caffeine-scout diagnose-source cvs
-caffeine-scout diagnose-source acme
 caffeine-scout init-config
 ```
 
-Effective price is `listed price + unavoidable shipping - immediate coupon`. Rebates,
-store credit, subscriptions, and membership-only discounts are not silently counted.
-Their requirements remain visible as conditions.
+## Configuration
 
-Multi-buy promotions retain both the ordinary single-item price and the required deal.
-For example, `Buy 5 for $12` is normalized as a five-item $12 purchase at $2.40 each;
-the application never applies the $2.40 rate to a one-can purchase.
+The checked-in [`config.example.yaml`](config.example.yaml) targets ZIP `19103`, enables
+the offline mock, and provides conservative samples for public retailer adapters.
 
-## Robbery Index
+```bash
+caffeine-scout init-config
+caffeine-scout scan --config config.yaml
+caffeine-scout dashboard --config config.yaml
+```
 
-The score is clamped to 0–100: up to 55 points for absolute per-can value, 25 for
-savings against a sufficiently sampled historical median, 10 for a genuine advertised
-discount, and 10 for convenience plus confirmed availability. Shipping, membership,
-subscription, uncertain parsing, low confidence, and stale data can subtract points.
-Exact thresholds and label boundaries are covered by tests.
+Every stateful command accepts `--config`. `CAFFEINE_SCOUT_CONFIG` is also supported.
+Secrets belong in environment variables or a local `.env`; see [`.env.example`](.env.example).
+Amazon credentials are optional and demo mode needs none.
 
-## Data sources and limitations
+## How the Robbery Index works
 
-- **MockSource** is deterministic, realistic, and fully offline. It is the only source
-  used by the demo and default data-path tests.
-- **JsonLdProductPageSource** reads schema.org `Product`, `Offer`, and `AggregateOffer`
-  (including nested `ProductGroup` variants and `priceSpecification`) from an explicit
-  allowlist of exact public URLs. It can also inspect public product hydration state and
-  use the ethical Playwright fallback. Missing permitted pricing is reported with a
-  structured stage-by-stage reason.
-- **TargetSource** and **CVSSource** discover visible public catalog cards for configured
-  brands, then use shared structured/embedded/rendered fallbacks. Both stop on refusals,
-  robots restrictions, CAPTCHAs, and rate limits.
-- **AcmeSource** is experimental and disabled. Its adapter exists for permitted public
-  diagnostics, but no working live-price claim is made until a real offer is observed.
-- **AmazonSource** is deliberately disabled. Amazon's Product Advertising API 5.0 was
-  deprecated on May 15, 2026 in favor of the official
-  [Creators API](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction).
-  The skeleton validates environment-based credentials but does not yet send requests.
-  No Amazon integration is claimed as tested.
-- Location and stock are only as current and precise as a source makes publicly and
-  lawfully available. The application never invents store distance or availability.
+The score is clamped to `0..100` and maps to six labels from Market Price through
+Extreme Discount.
+
+| Component | Maximum | Rule |
+|---|---:|---|
+| Absolute price value | 55 | Linear map from configured ordinary to incredible price per can |
+| Historical savings | 25 | Savings versus the recent median after enough prior samples exist |
+| Advertised discount | 10 | Genuine advertised percentage, independently capped |
+| Convenience | 10 | Fulfillment convenience and confirmed availability |
+| Penalties | subtractive | Shipping, membership, subscription, uncertainty, confidence, staleness |
+
+The explainer in the dashboard calls the same `explain_robbery_score` function as a scan;
+there is no second “presentation formula.” Multi-buy offers retain their required
+quantity, and subscription or membership discounts are never silently treated as cash.
+
+## Data sources and honest limitations
+
+| Source | Default | Current claim |
+|---|---|---|
+| Portfolio demo / MockSource | Enabled | Deterministic and fully offline |
+| Target | Enabled in example | Public Monster retrieval was verified July 22, 2026; access is transient |
+| CVS | Enabled in example | Refused the verified run with HTTP 403; the adapter stopped |
+| ACME | Disabled | Experimental; no successful live-price claim |
+| Exact JSON-LD pages | URLs disabled | Parser is fixture-tested; each retailer page must be evaluated before enabling |
+| GNC / Vitamin Shoppe / GIANT links | Disabled | Discovery/configuration samples, not claims of current automated access |
+| Amazon | Disabled | Official API skeleton only; credentials and implementation work remain |
+
+The dated [live retrieval evidence](LIVE_SCAN_EVIDENCE.md) records what actually worked,
+what failed, collection conditions, and the best observed price. Retailer markup,
+robots rules, availability, and terms can change at any time. Recheck an offer before
+purchasing.
 
 ## Ethics and retailer terms
 
-Caffeine Scout does not bypass CAPTCHAs, login systems, paywalls, robots restrictions,
-rate limits, or anti-bot controls. Use documented APIs whenever available; access only
-public pages whose terms permit automated retrieval; identify and pace clients; cache
-where appropriate; and disable an adapter when a retailer objects or changes its terms.
-The project does not scrape authenticated Amazon pages. Users remain responsible for
-retailer terms, applicable law, and credential security.
+Caffeine Scout does not bypass CAPTCHAs, authentication, paywalls, rate limits, robots
+restrictions, or anti-bot controls. It does not automate retailer logins, rotate proxies,
+replay private endpoints, inspect session secrets, or scrape authenticated Amazon pages.
 
-## Implement a new source
+The crawler makes bounded, paced public requests; caches successful pages; stops on
+explicit refusals; and records the reason. Users remain responsible for checking retailer
+terms and disabling an adapter when automated access is not permitted. See the
+[data-source and ethics notes](docs/data-sources.md).
 
-1. Copy `src/caffeine_scout/sources/template.py` into a retailer-specific module.
-2. Implement `RetailerSource.search(SearchRequest) -> list[RawOffer]`, optionally
-   `discover(SearchRequest)` for catalog discovery, and a cheap, non-invasive
-   `healthcheck`.
-3. Keep authentication, request pacing, public API/HTML parsing, and error translation
-   isolated in that module. Use HTTPX for async HTTP, Beautiful Soup for static HTML,
-   and Playwright only when a permitted page truly requires JavaScript rendering.
-4. Add a typed source configuration and register the adapter in `build_sources`.
-5. Add saved HTML/JSON fixtures. Tests must never contact a live retailer.
-6. Document terms, rate limits, stock semantics, coupons, memberships, and known gaps.
+## Testing and quality
 
-Do not calculate final prices or scores in an adapter. Shared normalization is what
-makes retailers comparable.
-
-## Development
+The suite currently contains **82 offline tests** covering normalization, Decimal price
+math, promotions, deduplication, scoring boundaries, persistence, parser fixtures,
+partial failures, dashboard transforms, empty states, exports, and demo/live separation.
 
 ```bash
-pytest
+ruff format --check .
 ruff check .
 mypy src
-caffeine-scout scan --config config.example.yaml
+pytest
 ```
 
-Tests cover parsing, exclusions, Decimal math, deduplication, historical medians,
-all label boundaries, malformed data, partial source failure, Target/CVS catalog fixtures,
-multi-buy pricing, pagination, JSON-LD/Next.js fixtures,
-robots decisions, refusals, CAPTCHA detection, throttling, caching, progressive fallback,
-first-party JSON observation, and machine-readable exports. Tests never use live sites.
+CI runs the same gates on Python 3.12. Strict mypy is enabled for the package and
+Dependabot watches Python and GitHub Actions dependencies.
+
+## Deploy
+
+The safest public portfolio deployment is the deterministic demo; live scans remain
+opt-in inside the app.
+
+### Streamlit Community Cloud
+
+1. Fork the repository and choose `streamlit_app.py` as the entry point.
+2. Deploy from the branch you want to showcase.
+3. Add environment values in the platform's secret manager only if needed.
+4. Leave live retailer sources disabled unless you have reviewed access and terms.
+
+The root `requirements.txt`, `streamlit_app.py`, and `.streamlit/config.toml` are ready
+for that flow.
+
+### Docker
+
+```bash
+docker build -t caffeine-scout .
+docker run --rm -p 8501:8501 caffeine-scout
+```
+
+The container intentionally targets the demo dashboard and does not install a Playwright
+browser. See [deployment notes](docs/deployment.md) for live-adapter considerations.
+
+## Add a retailer adapter
+
+1. Copy `src/caffeine_scout/sources/template.py`.
+2. Implement `RetailerSource.search(SearchRequest) -> list[RawOffer]`.
+3. Keep retailer selectors, rate limits, public access, and error translation isolated.
+4. Register typed configuration and the adapter in `build_sources`.
+5. Add saved HTML/JSON fixtures—tests must never contact a live retailer.
+6. Document price, stock, coupon, membership, and failure semantics.
+
+Adapters do not calculate final prices or scores. Shared normalization is what makes
+their offers comparable. Full contribution guidance is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
 
-- Implement an approved Amazon Creators API client after account onboarding and a
-  stable official SDK/contract are available.
-- Add permitted retailer API adapters with store-level inventory for Philadelphia.
-- Add Alembic migrations and retention controls as the schema evolves.
-- Add optional email, Discord, Slack, and push `AlertSink` implementations.
-- Add scheduled scans, historical charts, UPC-aware matching, and richer flavor aliases.
-- Add structured adapter telemetry without logging secrets or customer data.
+- Publish the deterministic dashboard and add its real URL above.
+- Add an adapter capability matrix and per-source observability counters.
+- Implement approved notification sinks for Discord, Slack, and email.
+- Add product-level trend selection and export from the dashboard.
+- Complete Amazon's official catalog integration after API access is available.
+- Expand verified, permitted local-retailer coverage around Philadelphia.
+
+## Case study: what I learned
+
+The hardest part was not parsing a price; it was deciding what that price meant. A cheap
+single can is not a cheap case, “free shipping” is not universal, and a subscriber price
+is not available to everyone. I learned to push those decisions into explicit models and
+shared invariants instead of scattering assumptions across scrapers.
+
+I also learned that credibility improves when failure is visible. The app separates
+demo, live, skipped, refused, and unsupported states; preserves raw source boundaries;
+and records dated evidence rather than claiming a retailer “works.” The result feels more
+like a small production data product than a scraping script—and that was the goal.
+
+## License
+
+[MIT](LICENSE) © 2026 Dylan Flynn.

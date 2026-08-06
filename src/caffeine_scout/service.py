@@ -67,6 +67,7 @@ async def scan(
     online_only: bool = False,
     pickup_only: bool = False,
     sources: list[RetailerSource] | None = None,
+    now: datetime | None = None,
 ) -> ScanResult:
     selected_sources = sources if sources is not None else build_sources(config)
     requested_brands = [brand] if brand else [item.name for item in config.brands]
@@ -77,7 +78,7 @@ async def scan(
         online_only=online_only,
         pickup_only=pickup_only,
     )
-    started = datetime.now(UTC)
+    started = now or datetime.now(UTC)
     scan_id = repository.start_scan(request.zip_code, len(selected_sources), started)
     outcomes = await asyncio.gather(*(_run_source(source, request) for source in selected_sources))
     errors: list[SourceError] = []
@@ -111,17 +112,21 @@ async def scan(
     scored: list[Offer] = []
     for offer in offers:
         fingerprint = offer_fingerprint(offer)
-        history = repository.historical_prices(fingerprint, config.scoring.history_window_days)
+        history = repository.historical_prices(
+            fingerprint,
+            config.scoring.history_window_days,
+            now=started,
+        )
         offer.is_new_historical_low = repository.is_new_historical_low(
             fingerprint, offer.price_per_can
         )
-        score, label = calculate_robbery_score(offer, config.scoring, history)
+        score, label = calculate_robbery_score(offer, config.scoring, history, now=started)
         scored.append(offer.model_copy(update={"robbery_score": score, "robbery_label": label}))
     scored.sort(key=lambda item: (-(item.robbery_score or 0), item.price_per_can))
     repository.record_offers(scan_id, scored)
     if errors:
         repository.record_errors(scan_id, errors)
-    completed = datetime.now(UTC)
+    completed = now or datetime.now(UTC)
     repository.finish_scan(scan_id, completed, successful, len(scored))
     return ScanResult(
         scan_id=scan_id,

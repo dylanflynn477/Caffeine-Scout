@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import shutil
+import subprocess
+import sys
 from contextlib import suppress
 from importlib.resources import as_file, files
 from pathlib import Path
@@ -41,6 +44,32 @@ ConfigOption = Annotated[
     Path | None,
     typer.Option("--config", help="Path to a YAML configuration file."),
 ]
+
+
+@app.command()
+def dashboard(
+    config: ConfigOption = None,
+    port: Annotated[int, typer.Option("--port", min=1, max=65535)] = 8501,
+    headless: Annotated[bool, typer.Option("--headless/--no-headless")] = True,
+) -> None:
+    """Launch the local Streamlit dashboard (deterministic demo by default)."""
+    environment = os.environ.copy()
+    if config is not None:
+        environment["CAFFEINE_SCOUT_CONFIG"] = str(config.resolve())
+    module_path = files("caffeine_scout").joinpath("web_app.py")
+    with as_file(module_path) as dashboard_path:
+        command = [
+            sys.executable,
+            "-m",
+            "streamlit",
+            "run",
+            str(dashboard_path),
+            "--server.port",
+            str(port),
+            "--server.headless",
+            str(headless).lower(),
+        ]
+        raise typer.Exit(subprocess.run(command, env=environment, check=False).returncode)
 
 
 @app.command()

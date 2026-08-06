@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
-from caffeine_scout.models import HistoryRow, Offer, SourceError
+from caffeine_scout.models import HistoryRow, Offer, PriceHistoryPoint, SourceError
 from caffeine_scout.normalization import offer_fingerprint
 from caffeine_scout.scoring import historical_median
 
@@ -164,8 +164,14 @@ class Repository:
             )
             session.commit()
 
-    def historical_prices(self, fingerprint: str, window_days: int) -> list[Decimal]:
-        cutoff = datetime.now(UTC) - timedelta(days=window_days)
+    def historical_prices(
+        self,
+        fingerprint: str,
+        window_days: int,
+        *,
+        now: datetime | None = None,
+    ) -> list[Decimal]:
+        cutoff = (now or datetime.now(UTC)) - timedelta(days=window_days)
         with Session(self.engine) as session:
             statement = (
                 select(OfferSnapshotRecord.price_per_can)
@@ -326,6 +332,36 @@ class Repository:
                     )
                 )
         return sorted(rows, key=lambda row: (row.brand, row.latest_price))
+
+    def price_history(
+        self,
+        *,
+        brand: str | None = None,
+        window_days: int = 36500,
+    ) -> list[PriceHistoryPoint]:
+        """Return chart-ready observations without exposing ORM records to callers."""
+        cutoff = datetime.now(UTC) - timedelta(days=window_days)
+        with Session(self.engine) as session:
+            statement = (
+                select(OfferSnapshotRecord, ProductRecord, RetailerRecord)
+                .join(ProductRecord, OfferSnapshotRecord.product_id == ProductRecord.id)
+                .join(RetailerRecord, OfferSnapshotRecord.retailer_id == RetailerRecord.id)
+                .where(OfferSnapshotRecord.collected_at >= cutoff)
+                .order_by(OfferSnapshotRecord.collected_at)
+            )
+            rows = session.execute(statement).all()
+            return [
+                PriceHistoryPoint(
+                    fingerprint=product.fingerprint,
+                    brand=product.canonical_brand,
+                    product_name=product.product_name,
+                    retailer=retailer.name,
+                    price_per_can=Decimal(snapshot.price_per_can),
+                    observed_at=_aware(snapshot.collected_at),
+                )
+                for snapshot, product, retailer in rows
+                if brand is None or product.canonical_brand.casefold() == brand.casefold()
+            ]
 
 
 def _aware(value: datetime) -> datetime:
