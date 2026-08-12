@@ -22,7 +22,7 @@ from caffeine_scout.normalization import (
     normalize_offer,
     offer_fingerprint,
 )
-from caffeine_scout.scoring import calculate_robbery_score
+from caffeine_scout.scoring import calculate_deal_score
 from caffeine_scout.sources import (
     AcmeSource,
     AmazonSource,
@@ -120,9 +120,9 @@ async def scan(
         offer.is_new_historical_low = repository.is_new_historical_low(
             fingerprint, offer.price_per_can
         )
-        score, label = calculate_robbery_score(offer, config.scoring, history, now=started)
-        scored.append(offer.model_copy(update={"robbery_score": score, "robbery_label": label}))
-    scored.sort(key=lambda item: (-(item.robbery_score or 0), item.price_per_can))
+        score, label = calculate_deal_score(offer, config.scoring, history, now=started)
+        scored.append(offer.model_copy(update={"deal_score": score, "deal_label": label}))
+    scored.sort(key=lambda item: (-(item.deal_score or 0), item.price_per_can))
     repository.record_offers(scan_id, scored)
     if errors:
         repository.record_errors(scan_id, errors)

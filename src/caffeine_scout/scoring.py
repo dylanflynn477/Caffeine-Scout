@@ -1,4 +1,4 @@
-"""Deterministic Robbery Index scoring."""
+"""Deterministic Deal Score scoring."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from caffeine_scout.models import Offer
 
 
 @dataclass(frozen=True)
-class RobberyScoreBreakdown:
+class DealScoreBreakdown:
     """Explainable components produced by the single canonical scoring formula."""
 
     absolute_value_points: Decimal
@@ -26,7 +26,7 @@ class RobberyScoreBreakdown:
     label: str
 
 
-def robbery_label(score: int) -> str:
+def deal_label(score: int) -> str:
     if score >= 95:
         return "Extreme Discount"
     if score >= 85:
@@ -44,13 +44,13 @@ def historical_median(prices: list[Decimal]) -> Decimal | None:
     return Decimal(str(median(prices))) if prices else None
 
 
-def explain_robbery_score(
+def explain_deal_score(
     offer: Offer,
     config: ScoringConfig,
     historical_prices: list[Decimal] | None = None,
     *,
     now: datetime | None = None,
-) -> RobberyScoreBreakdown:
+) -> DealScoreBreakdown:
     incredible = config.incredible_price_per_can
     ordinary = config.ordinary_price_per_can
     absolute_ratio = (ordinary - offer.price_per_can) / (ordinary - incredible)
@@ -64,9 +64,12 @@ def explain_robbery_score(
             savings_ratio = (baseline - offer.price_per_can) / baseline
             history_points = Decimal("25") * min(Decimal("1"), savings_ratio / Decimal("0.5"))
 
-    discount_points = (
-        Decimal("10") if (offer.advertised_discount_percent or 0) > 0 else Decimal("0")
+    advertised_discount = Decimal(str(offer.advertised_discount_percent or 0))
+    discount_ratio = min(
+        Decimal("1"),
+        advertised_discount / config.advertised_discount_full_credit_percent,
     )
+    discount_points = Decimal("10") * max(Decimal("0"), discount_ratio)
     convenience_points = Decimal("0")
     if offer.shipping_cost == 0:
         convenience_points += Decimal("5")
@@ -97,7 +100,7 @@ def explain_robbery_score(
 
     raw_score = absolute_points + history_points + discount_points + convenience_points - penalties
     score = max(0, min(100, int(raw_score.quantize(Decimal("1")))))
-    return RobberyScoreBreakdown(
+    return DealScoreBreakdown(
         absolute_value_points=absolute_points,
         historical_savings_points=history_points,
         advertised_discount_points=discount_points,
@@ -106,18 +109,18 @@ def explain_robbery_score(
         penalty_reasons=tuple(penalty_reasons),
         raw_score=raw_score,
         final_score=score,
-        label=robbery_label(score),
+        label=deal_label(score),
     )
 
 
-def calculate_robbery_score(
+def calculate_deal_score(
     offer: Offer,
     config: ScoringConfig,
     historical_prices: list[Decimal] | None = None,
     *,
     now: datetime | None = None,
 ) -> tuple[int, str]:
-    breakdown = explain_robbery_score(
+    breakdown = explain_deal_score(
         offer,
         config,
         historical_prices,

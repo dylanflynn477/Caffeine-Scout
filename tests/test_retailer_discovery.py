@@ -19,7 +19,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def _request() -> SearchRequest:
     return SearchRequest(
-        zip_code="19103",
+        zip_code="10001",
         maximum_distance_miles=5,
         brands=["Alani Nu", "Ghost", "C4", "Monster"],
     )

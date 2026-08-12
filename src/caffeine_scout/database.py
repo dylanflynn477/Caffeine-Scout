@@ -109,8 +109,8 @@ class OfferSnapshotRecord(Base):
     in_stock: Mapped[bool | None] = mapped_column(Boolean)
     membership_required: Mapped[bool] = mapped_column(Boolean)
     subscription_required: Mapped[bool] = mapped_column(Boolean)
-    robbery_score: Mapped[int | None] = mapped_column(Integer)
-    robbery_label: Mapped[str | None] = mapped_column(String(50))
+    deal_score: Mapped[int | None] = mapped_column(Integer)
+    deal_label: Mapped[str | None] = mapped_column(String(50))
     url: Mapped[str] = mapped_column(Text)
     notes: Mapped[list[str]] = mapped_column(JSON)
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
@@ -236,9 +236,7 @@ class Repository:
 
     @staticmethod
     def _signature(offer: Offer) -> str:
-        data = offer.model_dump(
-            mode="json", exclude={"collected_at", "robbery_score", "robbery_label"}
-        )
+        data = offer.model_dump(mode="json", exclude={"collected_at", "deal_score", "deal_label"})
         payload = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(payload.encode()).hexdigest()
 
@@ -277,8 +275,8 @@ class Repository:
                         in_stock=offer.in_stock,
                         membership_required=offer.membership_required,
                         subscription_required=offer.subscription_required,
-                        robbery_score=offer.robbery_score,
-                        robbery_label=offer.robbery_label,
+                        deal_score=offer.deal_score,
+                        deal_label=offer.deal_label,
                         url=offer.url,
                         notes=offer.notes,
                         collected_at=offer.collected_at,

@@ -1,50 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title description">
   <title id="title">Caffeine Scout system architecture</title>
-  <desc id="description">Retailer adapters feed raw offers into normalization, deduplication, history, scoring, persistence, and terminal or dashboard outputs.</desc>
+  <desc id="description">Retailer adapters feed a fault-isolated scan service, shared offer normalization, historical scoring, persistence, and terminal or dashboard outputs.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#091321"/><stop offset="1" stop-color="#111c2c"/>
-    </linearGradient>
-    <filter id="shadow"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-opacity=".3"/></filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6f829d"/>
+      <path d="M0 0L10 5L0 10Z" fill="#73817d"/>
     </marker>
     <style>
-      .label{font:700 20px Inter,Segoe UI,Arial,sans-serif;fill:#fffaf1}
-      .small{font:500 15px Inter,Segoe UI,Arial,sans-serif;fill:#aebbd0}
-      .eyebrow{font:800 15px Inter,Segoe UI,Arial,sans-serif;letter-spacing:2px;fill:#ffd23f}
-      .box{fill:#142238;stroke:#304661;stroke-width:2;rx:16;filter:url(#shadow)}
-      .accent{fill:#392f0b;stroke:#806b1b}.green{fill:#133323;stroke:#32734c}.red{fill:#351b1d;stroke:#7d3437}
-      .line{fill:none;stroke:#6f829d;stroke-width:3;marker-end:url(#arrow)}
+      .title{font:700 28px Inter,Segoe UI,Arial,sans-serif;fill:#1d2926}
+      .subtitle{font:400 16px Inter,Segoe UI,Arial,sans-serif;fill:#64716d}
+      .section{font:700 13px Inter,Segoe UI,Arial,sans-serif;letter-spacing:1.6px;fill:#52716d}
+      .label{font:650 17px Inter,Segoe UI,Arial,sans-serif;fill:#21302d}
+      .small{font:400 14px Inter,Segoe UI,Arial,sans-serif;fill:#64716d}
+      .box{fill:#ffffff;stroke:#ccd4d1;stroke-width:1.5}
+      .accent{fill:#edf3f1;stroke:#86a29d}
+      .data{fill:#f3f0e8;stroke:#b8aa86}
+      .output{fill:#eef2f5;stroke:#91a2ad}
+      .line{fill:none;stroke:#73817d;stroke-width:2;marker-end:url(#arrow)}
     </style>
   </defs>
-  <rect width="1200" height="680" rx="24" fill="url(#bg)"/>
-  <text x="56" y="62" class="eyebrow">CAFFEINE SCOUT · RESILIENT DATA PIPELINE</text>
-  <text x="56" y="101" class="small">Public access is policy-gated; one failed source never stops the scan.</text>
+  <rect width="1200" height="650" fill="#f8f8f5"/>
+  <text x="52" y="58" class="title">Caffeine Scout data pipeline</text>
+  <text x="52" y="87" class="subtitle">Retailer-specific retrieval; shared validation, unit economics, scoring, and persistence.</text>
+  <line x1="52" y1="112" x2="1148" y2="112" stroke="#d8dedb"/>
 
-  <rect x="55" y="150" width="210" height="78" class="box"/><text x="160" y="182" text-anchor="middle" class="label">Mock / Demo</text><text x="160" y="207" text-anchor="middle" class="small">offline fixtures</text>
-  <rect x="55" y="250" width="210" height="78" class="box"/><text x="160" y="282" text-anchor="middle" class="label">JSON-LD pages</text><text x="160" y="307" text-anchor="middle" class="small">exact public URLs</text>
-  <rect x="55" y="350" width="210" height="78" class="box"/><text x="160" y="382" text-anchor="middle" class="label">Retail adapters</text><text x="160" y="407" text-anchor="middle" class="small">Target · CVS · ACME</text>
-  <rect x="55" y="450" width="210" height="78" class="box red"/><text x="160" y="482" text-anchor="middle" class="label">Amazon skeleton</text><text x="160" y="507" text-anchor="middle" class="small">official API only</text>
+  <text x="52" y="148" class="section">INPUTS</text>
+  <rect x="52" y="169" width="220" height="74" rx="7" class="box"/>
+  <text x="72" y="199" class="label">Retailer adapters</text>
+  <text x="72" y="224" class="small">Public pages and APIs</text>
+  <rect x="52" y="263" width="220" height="74" rx="7" class="box"/>
+  <text x="72" y="293" class="label">Offline sources</text>
+  <text x="72" y="318" class="small">Demo data and fixtures</text>
+  <rect x="52" y="357" width="220" height="74" rx="7" class="box"/>
+  <text x="72" y="387" class="label">Configuration</text>
+  <text x="72" y="412" class="small">Location, brands, policies</text>
 
-  <path d="M265 189 H330 V289 H375" class="line"/><path d="M265 289 H375" class="line"/><path d="M265 389 H330 V289" class="line"/><path d="M265 489 H330 V289" class="line"/>
-  <rect x="375" y="230" width="225" height="118" class="box accent"/>
-  <text x="487" y="270" text-anchor="middle" class="label">Async scan service</text>
-  <text x="487" y="298" text-anchor="middle" class="small">concurrency · isolation</text>
-  <text x="487" y="322" text-anchor="middle" class="small">RawOffer boundary</text>
+  <text x="338" y="148" class="section">ORCHESTRATION</text>
+  <rect x="338" y="169" width="238" height="116" rx="7" class="accent"/>
+  <text x="358" y="204" class="label">Concurrent scan service</text>
+  <text x="358" y="232" class="small">RawOffer validation boundary</text>
+  <text x="358" y="256" class="small">Per-source failure isolation</text>
+  <rect x="338" y="315" width="238" height="116" rx="7" class="box"/>
+  <text x="358" y="350" class="label">Normalize and compare</text>
+  <text x="358" y="378" class="small">Filter, parse, price, dedupe</text>
+  <text x="358" y="402" class="small">Decimal-based calculations</text>
 
-  <path d="M600 289 H665" class="line"/>
-  <rect x="665" y="150" width="230" height="78" class="box"/><text x="780" y="182" text-anchor="middle" class="label">Normalize</text><text x="780" y="207" text-anchor="middle" class="small">brand · pack · can size</text>
-  <rect x="665" y="250" width="230" height="78" class="box"/><text x="780" y="282" text-anchor="middle" class="label">Filter + dedupe</text><text x="780" y="307" text-anchor="middle" class="small">fingerprints · quality</text>
-  <rect x="665" y="350" width="230" height="78" class="box accent"/><text x="780" y="382" text-anchor="middle" class="label">Robbery Index</text><text x="780" y="407" text-anchor="middle" class="small">canonical explanation</text>
-  <rect x="665" y="450" width="230" height="78" class="box green"/><text x="780" y="482" text-anchor="middle" class="label">SQLite history</text><text x="780" y="507" text-anchor="middle" class="small">SQLAlchemy snapshots</text>
-  <path d="M780 228 V250" class="line"/><path d="M780 328 V350" class="line"/><path d="M780 428 V450" class="line"/>
+  <text x="642" y="148" class="section">ANALYSIS</text>
+  <rect x="642" y="169" width="238" height="116" rx="7" class="data"/>
+  <text x="662" y="204" class="label">Historical context</text>
+  <text x="662" y="232" class="small">Recent median and prior low</text>
+  <text x="662" y="256" class="small">SQLAlchemy / SQLite</text>
+  <rect x="642" y="315" width="238" height="116" rx="7" class="accent"/>
+  <text x="662" y="350" class="label">Deal Score</text>
+  <text x="662" y="378" class="small">Price, history, discount</text>
+  <text x="662" y="402" class="small">Convenience and penalties</text>
 
-  <path d="M895 389 H955 V230 H995" class="line"/><path d="M895 489 H955 V450 H995" class="line"/>
-  <rect x="995" y="180" width="155" height="100" class="box accent"/><text x="1072" y="220" text-anchor="middle" class="label">Rich CLI</text><text x="1072" y="247" text-anchor="middle" class="small">table · JSON · CSV</text>
-  <rect x="995" y="400" width="155" height="100" class="box green"/><text x="1072" y="440" text-anchor="middle" class="label">Dashboard</text><text x="1072" y="467" text-anchor="middle" class="small">KPIs · charts</text>
+  <text x="946" y="148" class="section">OUTPUTS</text>
+  <rect x="946" y="169" width="202" height="74" rx="7" class="output"/>
+  <text x="966" y="199" class="label">Rich CLI</text>
+  <text x="966" y="224" class="small">Table, JSON, CSV</text>
+  <rect x="946" y="263" width="202" height="74" rx="7" class="output"/>
+  <text x="966" y="293" class="label">Analytics app</text>
+  <text x="966" y="318" class="small">Offers and price history</text>
+  <rect x="946" y="357" width="202" height="74" rx="7" class="output"/>
+  <text x="966" y="387" class="label">Alerts</text>
+  <text x="966" y="412" class="small">Terminal sink</text>
 
-  <rect x="375" y="565" width="520" height="63" class="box"/>
-  <text x="635" y="591" text-anchor="middle" class="label">Shared Pydantic models + Decimal currency math</text>
-  <text x="635" y="615" text-anchor="middle" class="small">one validated domain contract from ingestion through presentation</text>
+  <path d="M272 206H338" class="line"/><path d="M272 300H305V227H338" class="line"/><path d="M272 394H338" class="line"/>
+  <path d="M457 285V315" class="line"/><path d="M576 373H642" class="line"/><path d="M761 285V315" class="line"/>
+  <path d="M880 373H914V206H946" class="line"/><path d="M914 300H946" class="line"/><path d="M914 394H946" class="line"/>
+
+  <rect x="52" y="494" width="1096" height="102" rx="7" fill="#ffffff" stroke="#ccd4d1"/>
+  <text x="76" y="527" class="section">OPERATING BOUNDARY</text>
+  <text x="76" y="557" class="label">Respect access controls; surface unsupported or failed sources explicitly.</text>
+  <text x="76" y="582" class="small">No CAPTCHA, authentication, robots, rate-limit, or anti-bot bypass behavior.</text>
 </svg>

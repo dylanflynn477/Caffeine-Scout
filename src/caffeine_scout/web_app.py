@@ -1,4 +1,4 @@
-"""Recruiter-facing Streamlit dashboard for Caffeine Scout."""
+"""Streamlit analytics interface for Caffeine Scout."""
 
 from __future__ import annotations
 
@@ -11,13 +11,13 @@ from caffeine_scout.config import AppConfig, load_config
 from caffeine_scout.dashboard import (
     DashboardData,
     OfferFilters,
+    SortKey,
+    deal_score_breakdown_for_offer,
     filter_offers,
     history_chart,
     live_data_requires_action,
     offer_rows,
     retailer_price_chart,
-    robbery_distribution,
-    score_breakdown_for_offer,
     source_health_from_scan,
     summarize_offers,
 )
@@ -34,7 +34,7 @@ def _run_live_scan(config: AppConfig) -> DashboardData:
     result = asyncio.run(run_scan(config, repository, sources=sources))
     return DashboardData(
         mode="live",
-        status_label="Live Scan",
+        status_label="Live Retailer Scan",
         scan_result=result,
         history=tuple(repository.price_history()),
         source_health=source_health_from_scan(result, [source.name for source in sources]),
@@ -42,76 +42,44 @@ def _run_live_scan(config: AppConfig) -> DashboardData:
 
 
 def _inject_theme() -> None:
+    """Apply a small, maintainable layer of analytical-product styling."""
     st.markdown(
         """
         <style>
-        :root { --scout-yellow: #ffd23f; --scout-green: #52d273; --scout-red: #ff6b5e; }
-        .stApp { background: #0a1220; color: #f5f0e8; }
-        [data-testid="stHeader"] { background: #0a1220; }
-        [data-testid="stSidebar"] { background: #111b2c; }
-        [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
-        [data-testid="stSidebar"] h3, [data-testid="stSidebar"] p,
-        [data-testid="stSidebar"] label { color: #dce6f3 !important; }
-        .scout-hero {
-            padding: 2.4rem 2.6rem; border: 1px solid #26364f; border-radius: 22px;
-            background: linear-gradient(125deg, #101c30 0%, #0c1727 60%, #2b2412 100%);
-            margin-bottom: 1.35rem;
-        }
-        .scout-eyebrow { color: var(--scout-yellow); font-weight: 800; letter-spacing: .12em; }
-        .scout-hero h1 { color: #fffaf1; font-size: 3.2rem; line-height: 1; margin: .35rem 0; }
-        .scout-hero p { color: #bbc7d8; max-width: 770px; font-size: 1.06rem; }
-        .scout-pill {
-            display: inline-block; margin: .65rem .5rem 0 0; padding: .35rem .7rem;
-            border-radius: 999px; background: #17263d; color: #dce6f3; font-size: .82rem;
-        }
-        .scout-pill.demo { background: #4a3c08; color: #ffe687; }
-        .scout-card {
-            background: #111b2c; border: 1px solid #26364f; border-radius: 16px;
-            padding: 1rem 1.1rem; height: 100%;
-        }
-        .scout-card h4 { color: #ffd23f; margin: 0 0 .45rem; }
-        .scout-muted { color: #9eacc0; }
-        div[data-testid="stMetric"] {
-            background: #111b2c; border: 1px solid #26364f; padding: .9rem 1rem;
-            border-radius: 15px;
-        }
-        [data-testid="stMetric"] [data-testid="stMetricLabel"] p {
-            color: #aebbd0 !important;
-        }
-        div[data-testid="stMetricValue"] { color: #fffaf1; font-size: 1.75rem; }
-        div[data-testid="stDataFrame"] { border: 1px solid #26364f; border-radius: 14px; }
-        .stButton > button[kind="primary"] { background: #ffd23f; color: #101520; border: 0; }
-        a { color: #ffd23f !important; }
+        .block-container { max-width: 1380px; padding-top: 1.4rem; padding-bottom: 2rem; }
+        [data-testid="stSidebar"] { border-right: 1px solid #d9dedb; }
+        h1 { font-size: 2rem !important; letter-spacing: -.025em; margin-bottom: .15rem; }
+        h2, h3 { letter-spacing: -.012em; }
+        div[data-testid="stMetric"] { border-top: 2px solid #3f6b6d; padding-top: .55rem; }
+        div[data-testid="stMetricLabel"] p { color: #596461; font-size: .82rem; }
+        div[data-testid="stMetricValue"] { color: #1d2926; font-size: 1.55rem; }
+        div[data-testid="stDataFrame"] { border: 1px solid #d9dedb; }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
 
-def _hero(config: AppConfig, data: DashboardData) -> None:
+def _header(data: DashboardData) -> None:
     result = data.scan_result
-    timestamp = result.completed_at.strftime("%b %d, %Y at %I:%M %p UTC")
-    status_class = "demo" if data.mode == "demo" else ""
-    st.markdown(
-        f"""
-        <section class="scout-hero">
-          <div class="scout-eyebrow">LOCATION-AWARE PRICE INTELLIGENCE</div>
-          <h1>Caffeine Scout</h1>
-          <p><strong>Find energy-drink deals before your wallet gets mugged.</strong><br>
-          Normalized pack pricing, historical context, and one mathematically consistent
-          Robbery Index&mdash;built into a resilient retailer pipeline.</p>
-          <span class="scout-pill {status_class}">{data.status_label}</span>
-          <span class="scout-pill">ZIP {config.location.zip_code}</span>
-          <span class="scout-pill">Updated {timestamp}</span>
-        </section>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.title("Caffeine Scout")
+    st.markdown("Location-aware energy drink price intelligence")
+    updated = result.completed_at.strftime("%b %d, %Y at %I:%M %p UTC")
+    if data.mode == "demo":
+        metadata = (
+            f"Data source: deterministic demo · {len(result.offers)} offers · Updated {updated}"
+        )
+    else:
+        metadata = (
+            f"Data source: live retailer scan · ZIP {result.zip_code} · "
+            f"{len(result.offers)} offers · Updated {updated}"
+        )
+    st.caption(metadata)
 
 
 def _sidebar_filters(data: DashboardData) -> OfferFilters:
     offers = data.scan_result.offers
-    st.sidebar.subheader("Filter the market")
+    st.sidebar.subheader("Filters")
     brands = st.sidebar.multiselect("Brands", sorted({offer.canonical_brand for offer in offers}))
     retailers = st.sidebar.multiselect("Retailers", sorted({offer.retailer for offer in offers}))
     fulfillment = st.sidebar.multiselect(
@@ -119,16 +87,21 @@ def _sidebar_filters(data: DashboardData) -> OfferFilters:
     )
     upper_price = max((float(offer.price_per_can) for offer in offers), default=3.0)
     maximum_price = st.sidebar.slider(
-        "Maximum price per can", 0.5, max(3.5, upper_price), max(3.5, upper_price), 0.05
+        "Maximum price / can",
+        0.5,
+        max(3.0, upper_price),
+        max(3.0, upper_price),
+        0.05,
     )
-    minimum_score = st.sidebar.slider("Minimum Robbery Index", 0, 100, 0, 5)
-    search = st.sidebar.text_input("Search product or flavor")
+    minimum_deal_score = st.sidebar.slider("Minimum Deal Score", 0, 100, 0, 5)
+    search = st.sidebar.text_input("Product or flavor")
     sort_label = st.sidebar.selectbox(
-        "Sort offers", ("Best score", "Lowest price per can", "Lowest effective price")
+        "Sort by",
+        ("Highest Deal Score", "Lowest price / can", "Lowest effective price"),
     )
-    sort_map = {
-        "Best score": "score",
-        "Lowest price per can": "price_per_can",
+    sort_map: dict[str, SortKey] = {
+        "Highest Deal Score": "deal_score",
+        "Lowest price / can": "price_per_can",
         "Lowest effective price": "effective_price",
     }
     return OfferFilters(
@@ -136,49 +109,45 @@ def _sidebar_filters(data: DashboardData) -> OfferFilters:
         retailers=frozenset(retailers),
         fulfillment_types=frozenset(fulfillment),
         maximum_price_per_can=Decimal(str(maximum_price)),
-        minimum_score=minimum_score,
+        minimum_deal_score=minimum_deal_score,
         search_text=search,
-        sort_by=sort_map[sort_label],  # type: ignore[arg-type]
+        sort_by=sort_map[sort_label],
     )
 
 
 def _summary(config: AppConfig, offers: list[Offer]) -> None:
     summary = summarize_offers(offers, config.alerts)
     best = summary.best_deal
-    columns = st.columns(6)
-    columns[0].metric("Best score", str(best.robbery_score if best else "--"))
-    columns[1].metric(
-        "Best / can",
-        f"${summary.lowest_price_per_can:.2f}" if summary.lowest_price_per_can else "--",
+    columns = st.columns(4)
+    columns[0].metric(
+        "Best price / can",
+        f"${summary.lowest_price_per_can:.2f}" if summary.lowest_price_per_can else "—",
     )
-    columns[2].metric("Offers", summary.offer_count)
-    columns[3].metric("Retailers", summary.active_retailers)
-    columns[4].metric(
-        "Average / can",
-        f"${summary.average_price_per_can:.2f}" if summary.average_price_per_can else "--",
-    )
-    columns[5].metric("Deal alerts", summary.alert_count)
+    columns[1].metric("Best Deal Score", str(best.deal_score) if best else "—")
+    columns[2].metric("Offers compared", summary.offer_count)
+    columns[3].metric("Retailers represented", summary.active_retailers)
+    st.caption(f"{summary.alert_count} offers meet the configured alert criteria.")
 
 
 def _offer_table(offers: list[Offer]) -> None:
     st.subheader("Normalized offers")
     st.caption(
-        "Every price includes unavoidable shipping and immediate coupons, then normalizes "
-        "the pack into a comparable price per can."
+        "Effective price includes unavoidable shipping and immediate coupons. "
+        "Price per can is normalized to the required purchase quantity."
     )
     if not offers:
-        st.info("No offers match those filters. Widen the price or score range to keep scouting.")
+        st.info("No offers match the current filters.")
         return
     st.dataframe(
         offer_rows(offers),
         hide_index=True,
         use_container_width=True,
+        height=390,
         column_config={
-            "Listed": st.column_config.NumberColumn(format="$%.2f"),
-            "Effective": st.column_config.NumberColumn(format="$%.2f"),
-            "Per can": st.column_config.NumberColumn(format="$%.2f"),
-            "Product URL": st.column_config.LinkColumn(display_text="View offer"),
-            "Score": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d"),
+            "Effective price": st.column_config.NumberColumn(format="$%.2f"),
+            "Price / can": st.column_config.NumberColumn(format="$%.2f"),
+            "Deal Score": st.column_config.NumberColumn(format="%d"),
+            "Product URL": st.column_config.LinkColumn(display_text="Open"),
         },
     )
 
@@ -192,100 +161,126 @@ def _conditions(offer: Offer) -> str:
     if offer.membership_required:
         conditions.append("paid membership required")
     if offer.subscription_required:
-        conditions.append("subscription condition")
+        conditions.append("subscription required")
     if offer.in_stock is False:
-        conditions.append("currently unavailable")
+        conditions.append("unavailable")
     elif offer.in_stock is None:
         conditions.append("availability unknown")
-    return ", ".join(conditions) or "No special conditions"
+    return "; ".join(conditions) or "No special conditions"
 
 
-def _deal_explainer(config: AppConfig, data: DashboardData, offers: list[Offer]) -> None:
-    st.subheader("Why this is (or is not) a deal")
+def _deal_score_breakdown(config: AppConfig, data: DashboardData, offers: list[Offer]) -> None:
+    st.subheader("Deal Score breakdown")
     if not offers:
-        st.caption("Choose filters that return an offer to inspect its score.")
+        st.caption("Return at least one offer to inspect its score.")
         return
     selected_index = st.selectbox(
-        "Inspect an offer",
+        "Offer to inspect",
         range(len(offers)),
         format_func=lambda index: (
             f"{offers[index].canonical_brand} — "
-            f"{offers[index].flavor or offers[index].product_name} "
-            f"at {offers[index].retailer}"
+            f"{offers[index].flavor or offers[index].product_name} · "
+            f"{offers[index].retailer}"
         ),
-        label_visibility="collapsed",
     )
     offer = offers[selected_index]
-    breakdown = score_breakdown_for_offer(
-        offer, config.scoring, data.history, now=data.scan_result.completed_at
+    breakdown = deal_score_breakdown_for_offer(
+        offer,
+        config.scoring,
+        data.history,
+        now=data.scan_result.completed_at,
     )
-    st.markdown(
-        f"""
-        <div class="scout-card">
-          <h4>{breakdown.final_score}/100 · {breakdown.label}</h4>
-          <div><strong>${offer.price_per_can:.2f} per can</strong> · ${offer.effective_price:.2f}
-          effective for {offer.pack_count} · {offer.retailer}</div>
-          <p class="scout-muted">{_conditions(offer)}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    components = st.columns(5)
-    components[0].metric("Absolute value", f"{breakdown.absolute_value_points:.1f}/55")
-    components[1].metric("History", f"{breakdown.historical_savings_points:.1f}/25")
-    components[2].metric("Advertised", f"{breakdown.advertised_discount_points:.1f}/10")
-    components[3].metric("Convenience", f"{breakdown.convenience_points:.1f}/10")
-    components[4].metric("Penalties", f"-{breakdown.penalty_points:.1f}")
-    penalty_text = ", ".join(breakdown.penalty_reasons) or "None"
-    st.caption(
-        f"Penalty reasons: {penalty_text}. Confidence: {offer.data_confidence:.0%}. "
-        "The displayed breakdown calls the same scoring function used by scans."
-    )
-    if offer.notes:
-        st.caption("Notes: " + " · ".join(offer.notes))
+    details, decomposition = st.columns((1.05, 1.4))
+    with details:
+        st.markdown(
+            f"### {breakdown.final_score} / 100 — {breakdown.label}\n"
+            f"**\\${offer.price_per_can:.2f} per can** · "
+            f"\\${offer.effective_price:.2f} effective price · "
+            f"{offer.pack_count} units"
+        )
+        st.caption(
+            f"{offer.retailer} · {_conditions(offer)} · Data confidence {offer.data_confidence:.0%}"
+        )
+        if offer.notes:
+            st.caption("Notes: " + " · ".join(offer.notes))
+    with decomposition:
+        st.dataframe(
+            [
+                {
+                    "Component": "Absolute price value",
+                    "Contribution": f"{breakdown.absolute_value_points:.1f} / 55",
+                },
+                {
+                    "Component": "Historical savings",
+                    "Contribution": f"{breakdown.historical_savings_points:.1f} / 25",
+                },
+                {
+                    "Component": "Advertised discount",
+                    "Contribution": f"{breakdown.advertised_discount_points:.1f} / 10",
+                },
+                {
+                    "Component": "Convenience",
+                    "Contribution": f"{breakdown.convenience_points:.1f} / 10",
+                },
+                {
+                    "Component": "Penalties",
+                    "Contribution": (
+                        f"-{breakdown.penalty_points:.1f}" if breakdown.penalty_points else "0.0"
+                    ),
+                },
+            ],
+            hide_index=True,
+            use_container_width=True,
+        )
+        reasons = ", ".join(breakdown.penalty_reasons) or "None"
+        st.caption(f"Penalty reasons: {reasons}")
 
 
-def _charts(data: DashboardData, offers: list[Offer]) -> None:
-    st.subheader("Market signals")
-    left, right = st.columns((1.1, 1))
-    retailer_rows = retailer_price_chart(offers)
-    with left:
-        st.markdown("**Average price per can by retailer**")
+def _market_analysis(data: DashboardData, offers: list[Offer]) -> None:
+    st.subheader("Market analysis")
+    history_tab, retailer_tab = st.tabs(("Price history", "Retailer comparison"))
+    with history_tab:
+        selected_brand = (
+            st.selectbox(
+                "Brand history",
+                sorted({point.brand for point in data.history}),
+                index=0,
+            )
+            if data.history
+            else None
+        )
+        historical_rows = history_chart(data.history, brand=selected_brand)
+        if historical_rows:
+            st.line_chart(
+                historical_rows,
+                x="Observed",
+                y="Price per can",
+                color="Retailer",
+            )
+        else:
+            st.caption("No historical observations are available.")
+    with retailer_tab:
+        retailer_rows = retailer_price_chart(offers)
         if retailer_rows:
             st.bar_chart(retailer_rows, x="Retailer", y="Average price per can")
         else:
-            st.caption("No retailer data for this filter.")
-    with right:
-        st.markdown("**Robbery Index distribution**")
-        st.bar_chart(robbery_distribution(offers), x="Deal category", y="Offers")
-
-    selected_brand = (
-        st.selectbox(
-            "Historical brand",
-            sorted({point.brand for point in data.history}),
-            index=0,
-        )
-        if data.history
-        else None
-    )
-    st.markdown("**Historical price trend**")
-    historical_rows = history_chart(data.history, brand=selected_brand)
-    if historical_rows:
-        st.line_chart(
-            historical_rows,
-            x="Observed",
-            y="Price per can",
-            color="Retailer",
-        )
-    else:
-        st.caption("No historical observations are available yet.")
+            st.caption("No retailer observations match the current filters.")
 
 
 def _source_health(data: DashboardData) -> None:
-    with st.expander("Source health and data provenance", expanded=False):
-        for source in data.source_health:
-            icon = {"successful": "✅", "failed": "❌", "skipped": "⏸️", "demo": "🧪"}[source.status]
-            st.markdown(f"{icon} **{source.name}** — {source.detail}")
+    with st.expander("Source health and provenance", expanded=False):
+        st.dataframe(
+            [
+                {
+                    "Source": source.name,
+                    "Status": source.status.title(),
+                    "Detail": source.detail,
+                }
+                for source in data.source_health
+            ],
+            hide_index=True,
+            use_container_width=True,
+        )
         if data.scan_result.errors:
             st.warning(
                 "Source failures were isolated: "
@@ -294,15 +289,15 @@ def _source_health(data: DashboardData) -> None:
 
 
 def _load_data(config: AppConfig, mode: str) -> DashboardData | None:
-    if mode == "Demo Data":
+    if mode == "Demo Market":
         return build_demo_dashboard_data(config)
     if live_data_requires_action("live", "live_data" in st.session_state):
         st.info(
-            "Live retailer access is deliberately opt-in. Review your enabled sources, robots "
-            "policy, and credentials, then start a scan when you are ready."
+            "No live request has been made. Review enabled sources and access policies, "
+            "then start the scan when ready."
         )
     if st.button("Run live scan", type="primary", use_container_width=True):
-        with st.spinner("Checking enabled retailers without bypassing their access controls…"):
+        with st.spinner("Running enabled retailer sources..."):
             try:
                 st.session_state.live_data = _run_live_scan(config)
             except Exception as exc:
@@ -314,7 +309,6 @@ def _load_data(config: AppConfig, mode: str) -> DashboardData | None:
 def main() -> None:
     st.set_page_config(
         page_title="Caffeine Scout",
-        page_icon="⚡",
         layout="wide",
         initial_sidebar_state="expanded",
     )
@@ -326,32 +320,30 @@ def main() -> None:
         st.code("caffeine-scout init-config")
         return
 
-    st.sidebar.title("⚡ Caffeine Scout")
-    mode = st.sidebar.radio("Data mode", ("Demo Data", "Live Scan"), index=0)
+    st.sidebar.title("Caffeine Scout")
+    mode = st.sidebar.radio("Data source", ("Demo Market", "Live Scan"), index=0)
     st.sidebar.caption(
-        "Demo mode is deterministic and never touches a retailer. Live scans only run after "
-        "you click the button."
+        "The deterministic demo never contacts a retailer. Live sources run only after "
+        "explicit confirmation."
     )
     data = _load_data(config, mode)
     if data is None:
-        st.title("Live market scan")
-        st.caption("No retailer request has been made in this session.")
+        st.title("Caffeine Scout")
+        st.markdown("Location-aware energy drink price intelligence")
+        st.caption("Data source: live retailer scan · Not started")
         return
 
     filters = _sidebar_filters(data)
     offers = filter_offers(data.scan_result.offers, filters)
-    _hero(config, data)
+    _header(data)
     _summary(config, offers)
-    st.divider()
     _offer_table(offers)
-    st.divider()
-    _deal_explainer(config, data, offers)
-    st.divider()
-    _charts(data, offers)
+    _deal_score_breakdown(config, data, offers)
+    _market_analysis(data, offers)
     _source_health(data)
     st.caption(
-        "Portfolio demo data is visibly labeled. Live results depend on public retailer access "
-        "and are never guaranteed. Caffeine Scout does not bypass CAPTCHAs or access controls."
+        "Demo records are synthetic and labeled. Live results depend on permitted public "
+        "retailer access; Caffeine Scout does not bypass access controls."
     )
 
 

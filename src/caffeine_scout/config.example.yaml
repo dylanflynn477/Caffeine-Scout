@@ -1,5 +1,5 @@
 location:
-  zip_code: "19103"
+  zip_code: "10001"
   maximum_distance_miles: 5
 brands:
   - {name: "Alani Nu", aliases: ["Alani"], target_price_per_can: 1.40, default_caffeine_mg: 200}
@@ -35,10 +35,10 @@ sources:
       - {retailer: "The Vitamin Shoppe", enabled: false, url: "https://www.vitaminshoppe.com/p/ghost-energy-original-12-drink-s/ghs-16538", fulfillment_type: "online"}
       - {retailer: "GIANT Instant Delivery", enabled: false, url: "https://instant.giantfoodstores.com/store/giant-instant-delivery/products/25517425-alani-nu-cherry-slush-flavored-energy-drink-12-fl-oz", fulfillment_type: "delivery"}
     catalog_pages:
-      - {retailer: "GNC", url: "https://www.gnc.com/drinks/energy-drinks/", local_store: "1625 Chestnut St, Philadelphia, PA 19103", note: "Discovery only; exact product pages are disabled above"}
-      - {retailer: "The Vitamin Shoppe", url: "https://www.vitaminshoppe.com/c/food-drinks/drinks/energy-drinks", local_store: "1701 Chestnut St, Philadelphia, PA 19103", note: "Discovery only; select an exact product page"}
-      - {retailer: "ACME Markets", url: "https://www.acmemarkets.com/shop/aisles/beverages/energy-drinks-shots/energy-drinks-shots.html", local_store: "1001 South St, Philadelphia, PA 19147", note: "Discovery only; dynamic grocery catalog"}
-      - {retailer: "GIANT", url: "https://giantfoodstores.com/groceries/beverages/energy-drinks.html", local_store: "60 N 23rd St, Philadelphia, PA 19103", note: "Discovery only; store selection affects offers"}
+      - {retailer: "GNC", url: "https://www.gnc.com/drinks/energy-drinks/", note: "Discovery only; exact product pages are disabled above"}
+      - {retailer: "The Vitamin Shoppe", url: "https://www.vitaminshoppe.com/c/food-drinks/drinks/energy-drinks", note: "Discovery only; select an exact product page"}
+      - {retailer: "ACME Markets", url: "https://www.acmemarkets.com/shop/aisles/beverages/energy-drinks-shots/energy-drinks-shots.html", note: "Discovery only; dynamic grocery catalog"}
+      - {retailer: "GIANT", url: "https://giantfoodstores.com/groceries/beverages/energy-drinks.html", note: "Discovery only; store selection affects offers"}
       - {retailer: "CVS", url: "https://www.cvs.com/shop/grocery/beverages/sport-energy-drinks", note: "Discovery only; dynamic catalog"}
       - {retailer: "Target", url: "https://www.target.com/c/energy-drinks-beverages-grocery/-/N-4uez2", note: "Discovery handled by the dedicated Target adapter"}
   target:
@@ -60,9 +60,10 @@ sources:
 scoring:
   incredible_price_per_can: 1.00
   ordinary_price_per_can: 2.50
+  advertised_discount_full_credit_percent: 25
   history_window_days: 30
   minimum_history_samples: 3
 alerts:
-  minimum_robbery_score: 80
+  minimum_deal_score: 80
   maximum_price_per_can: 1.50
   notify_on_new_historical_low: true

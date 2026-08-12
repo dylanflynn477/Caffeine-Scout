@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "caffeine-scout"
 version = "0.1.0"
-description = "Find energy-drink deals before your wallet gets mugged."
+description = "Location-aware price intelligence and deal analysis for energy drinks."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

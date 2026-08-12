@@ -10,7 +10,7 @@ def matching_alerts(offers: list[Offer], config: AlertsConfig) -> list[Offer]:
     return [
         offer
         for offer in offers
-        if (offer.robbery_score or 0) >= config.minimum_robbery_score
+        if (offer.deal_score or 0) >= config.minimum_deal_score
         or offer.price_per_can <= config.maximum_price_per_can
         or (config.notify_on_new_historical_low and offer.is_new_historical_low)
     ]
@@ -29,5 +29,5 @@ class TerminalAlertSink(AlertSink):
             product = offer.flavor or offer.product_line or offer.product_name
             self.console.print(
                 f"  * {offer.canonical_brand} {product} - "
-                f"{offer.price_per_can:.2f}/can, score {offer.robbery_score}{low}"
+                f"{offer.price_per_can:.2f}/can, Deal Score {offer.deal_score}{low}"
             )

@@ -25,7 +25,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 @pytest.mark.asyncio
 async def test_mock_source_includes_monster() -> None:
     offers = await MockSource().search(
-        SearchRequest(zip_code="19103", maximum_distance_miles=5, brands=["Monster"])
+        SearchRequest(zip_code="10001", maximum_distance_miles=5, brands=["Monster"])
     )
     assert len(offers) == 1
     assert offers[0].product_name == "Monster Energy Original - 12pk/16 fl oz Cans"
@@ -151,7 +151,7 @@ async def test_configured_jsonld_page_applies_retailer_and_store_metadata(
                         "url": "https://example.test/ghost",
                         "fulfillment_type": "pickup",
                         "store_name": "Chestnut St",
-                        "store_address": "1701 Chestnut St, Philadelphia, PA 19103",
+                        "store_address": "100 Example Avenue, New York, NY 10001",
                         "distance_miles": 0.2,
                         "notes": ["Fixture pickup metadata"],
                     }
@@ -162,7 +162,7 @@ async def test_configured_jsonld_page_applies_retailer_and_store_metadata(
     )
     try:
         offers = await source.search(
-            SearchRequest(zip_code="19103", maximum_distance_miles=5, brands=["Ghost"])
+            SearchRequest(zip_code="10001", maximum_distance_miles=5, brands=["Ghost"])
         )
     finally:
         await client.aclose()
@@ -189,6 +189,6 @@ async def test_disabled_jsonld_sample_page_is_not_requested() -> None:
         )
     )
     offers = await source.search(
-        SearchRequest(zip_code="19103", maximum_distance_miles=5, brands=["Ghost"])
+        SearchRequest(zip_code="10001", maximum_distance_miles=5, brands=["Ghost"])
     )
     assert offers == []

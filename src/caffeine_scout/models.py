@@ -100,8 +100,8 @@ class Offer(BaseModel):
     url: str
     collected_at: datetime
     data_confidence: float = Field(ge=0, le=1)
-    robbery_score: int | None = Field(default=None, ge=0, le=100)
-    robbery_label: str | None = None
+    deal_score: int | None = Field(default=None, ge=0, le=100)
+    deal_label: str | None = None
     notes: list[str] = Field(default_factory=list)
     is_new_historical_low: bool = False
 

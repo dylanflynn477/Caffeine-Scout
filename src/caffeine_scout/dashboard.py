@@ -11,10 +11,10 @@ from caffeine_scout.alerts import matching_alerts
 from caffeine_scout.config import AlertsConfig, ScoringConfig
 from caffeine_scout.models import Offer, PriceHistoryPoint, ScanResult
 from caffeine_scout.normalization import offer_fingerprint
-from caffeine_scout.scoring import RobberyScoreBreakdown, explain_robbery_score
+from caffeine_scout.scoring import DealScoreBreakdown, explain_deal_score
 
 DataMode = Literal["demo", "live"]
-SortKey = Literal["score", "effective_price", "price_per_can"]
+SortKey = Literal["deal_score", "effective_price", "price_per_can"]
 
 
 @dataclass(frozen=True)
@@ -23,9 +23,9 @@ class OfferFilters:
     retailers: frozenset[str] = frozenset()
     fulfillment_types: frozenset[str] = frozenset()
     maximum_price_per_can: Decimal | None = None
-    minimum_score: int = 0
+    minimum_deal_score: int = 0
     search_text: str = ""
-    sort_by: SortKey = "score"
+    sort_by: SortKey = "deal_score"
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def filter_offers(offers: list[Offer], filters: OfferFilters) -> list[Offer]:
             filters.maximum_price_per_can is None
             or offer.price_per_can <= filters.maximum_price_per_can
         )
-        and (offer.robbery_score or 0) >= filters.minimum_score
+        and (offer.deal_score or 0) >= filters.minimum_deal_score
         and (
             not query
             or query
@@ -83,10 +83,10 @@ def filter_offers(offers: list[Offer], filters: OfferFilters) -> list[Offer]:
         )
     ]
     if filters.sort_by == "effective_price":
-        return sorted(selected, key=lambda offer: (offer.effective_price, -_score(offer)))
+        return sorted(selected, key=lambda offer: (offer.effective_price, -_deal_score(offer)))
     if filters.sort_by == "price_per_can":
-        return sorted(selected, key=lambda offer: (offer.price_per_can, -_score(offer)))
-    return sorted(selected, key=lambda offer: (-_score(offer), offer.price_per_can))
+        return sorted(selected, key=lambda offer: (offer.price_per_can, -_deal_score(offer)))
+    return sorted(selected, key=lambda offer: (-_deal_score(offer), offer.price_per_can))
 
 
 def summarize_offers(offers: list[Offer], alerts_config: AlertsConfig) -> SummaryMetrics:
@@ -102,7 +102,7 @@ def summarize_offers(offers: list[Offer], alerts_config: AlertsConfig) -> Summar
     total = sum((offer.price_per_can for offer in offers), start=Decimal("0"))
     average = (total / len(offers)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return SummaryMetrics(
-        best_deal=max(offers, key=lambda offer: (_score(offer), -offer.price_per_can)),
+        best_deal=max(offers, key=lambda offer: (_deal_score(offer), -offer.price_per_can)),
         lowest_price_per_can=min(offer.price_per_can for offer in offers),
         offer_count=len(offers),
         active_retailers=len({offer.retailer for offer in offers}),
@@ -114,17 +114,17 @@ def summarize_offers(offers: list[Offer], alerts_config: AlertsConfig) -> Summar
 def offer_rows(offers: list[Offer]) -> list[dict[str, object]]:
     return [
         {
-            "Score": offer.robbery_score or 0,
             "Brand": offer.canonical_brand,
             "Product": offer.flavor or offer.product_line or offer.product_name,
             "Retailer": offer.retailer,
             "Pack": _pack_label(offer),
-            "Listed": float(offer.listed_price),
-            "Effective": float(offer.effective_price),
-            "Per can": float(offer.price_per_can),
+            "Effective price": float(offer.effective_price),
+            "Price / can": float(offer.price_per_can),
+            "Deal Score": offer.deal_score or 0,
+            "Deal band": offer.deal_label or "Unscored",
             "Fulfillment": offer.fulfillment_type.title(),
             "Availability": _availability_label(offer),
-            "Deal label": offer.robbery_label or "Unscored",
+            "Conditions": _condition_label(offer),
             "Product URL": offer.url,
         }
         for offer in offers
@@ -171,7 +171,7 @@ def history_chart(
     ]
 
 
-def robbery_distribution(offers: list[Offer]) -> list[dict[str, object]]:
+def deal_score_distribution(offers: list[Offer]) -> list[dict[str, object]]:
     labels = (
         "Extreme Discount",
         "High Discount",
@@ -182,24 +182,24 @@ def robbery_distribution(offers: list[Offer]) -> list[dict[str, object]]:
     )
     counts = {label: 0 for label in labels}
     for offer in offers:
-        counts[offer.robbery_label or "Market Price"] += 1
+        counts[offer.deal_label or "Market Price"] += 1
     return [{"Deal category": label, "Offers": counts[label]} for label in labels]
 
 
-def score_breakdown_for_offer(
+def deal_score_breakdown_for_offer(
     offer: Offer,
     scoring_config: ScoringConfig,
     history: tuple[PriceHistoryPoint, ...],
     *,
     now: datetime,
-) -> RobberyScoreBreakdown:
+) -> DealScoreBreakdown:
     fingerprint = offer_fingerprint(offer)
     prior_prices = [
         point.price_per_can
         for point in history
         if point.fingerprint == fingerprint and point.observed_at < offer.collected_at
     ]
-    return explain_robbery_score(offer, scoring_config, prior_prices, now=now)
+    return explain_deal_score(offer, scoring_config, prior_prices, now=now)
 
 
 def source_health_from_scan(
@@ -221,8 +221,8 @@ def live_data_requires_action(mode: DataMode, has_live_result: bool) -> bool:
     return mode == "live" and not has_live_result
 
 
-def _score(offer: Offer) -> int:
-    return offer.robbery_score or 0
+def _deal_score(offer: Offer) -> int:
+    return offer.deal_score or 0
 
 
 def _pack_label(offer: Offer) -> str:
@@ -239,3 +239,16 @@ def _availability_label(offer: Offer) -> str:
     if offer.in_stock is False:
         return "Unavailable"
     return "Unknown"
+
+
+def _condition_label(offer: Offer) -> str:
+    conditions: list[str] = []
+    if offer.shipping_cost:
+        conditions.append(f"${offer.shipping_cost:.2f} shipping")
+    if offer.coupon_value:
+        conditions.append(f"${offer.coupon_value:.2f} coupon")
+    if offer.membership_required:
+        conditions.append("Membership required")
+    if offer.subscription_required:
+        conditions.append("Subscription required")
+    return "; ".join(conditions) or "None"

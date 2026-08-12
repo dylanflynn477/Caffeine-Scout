@@ -13,7 +13,7 @@ from caffeine_scout.models import Offer
 def config() -> AppConfig:
     return AppConfig.model_validate(
         {
-            "location": {"zip_code": "19103", "maximum_distance_miles": 5},
+            "location": {"zip_code": "10001", "maximum_distance_miles": 5},
             "brands": [
                 {
                     "name": "Alani Nu",
@@ -59,11 +59,12 @@ def config() -> AppConfig:
             "scoring": {
                 "incredible_price_per_can": "1.00",
                 "ordinary_price_per_can": "2.50",
+                "advertised_discount_full_credit_percent": "25",
                 "history_window_days": 30,
                 "minimum_history_samples": 3,
             },
             "alerts": {
-                "minimum_robbery_score": 80,
+                "minimum_deal_score": 80,
                 "maximum_price_per_can": "1.50",
                 "notify_on_new_historical_low": True,
             },
@@ -101,8 +102,8 @@ def make_offer(**updates: object) -> Offer:
         "url": "https://example.test/offer",
         "collected_at": datetime.now(UTC),
         "data_confidence": 1.0,
-        "robbery_score": None,
-        "robbery_label": None,
+        "deal_score": None,
+        "deal_label": None,
         "notes": [],
     }
     values.update(updates)

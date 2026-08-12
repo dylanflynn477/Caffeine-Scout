@@ -128,6 +128,7 @@ class SourcesConfig(BaseModel):
 class ScoringConfig(BaseModel):
     incredible_price_per_can: Decimal = Field(gt=0)
     ordinary_price_per_can: Decimal = Field(gt=0)
+    advertised_discount_full_credit_percent: Decimal = Field(default=Decimal("25"), gt=0, le=100)
     history_window_days: int = Field(default=30, gt=0)
     minimum_history_samples: int = Field(default=3, gt=0)
 
@@ -139,7 +140,7 @@ class ScoringConfig(BaseModel):
 
 
 class AlertsConfig(BaseModel):
-    minimum_robbery_score: int = Field(ge=0, le=100)
+    minimum_deal_score: int = Field(ge=0, le=100)
     maximum_price_per_can: Decimal = Field(gt=0)
     notify_on_new_historical_low: bool = True
 

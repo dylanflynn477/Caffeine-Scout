@@ -11,7 +11,7 @@ from caffeine_scout.dashboard import DashboardData, SourceHealthView
 from caffeine_scout.database import Repository
 from caffeine_scout.models import Offer, RawOffer, RetailerSource, SearchRequest
 from caffeine_scout.normalization import normalize_offer, offer_fingerprint
-from caffeine_scout.scoring import calculate_robbery_score
+from caffeine_scout.scoring import calculate_deal_score
 from caffeine_scout.service import scan
 
 DEMO_NOW = datetime(2026, 8, 1, 16, 0, tzinfo=UTC)
@@ -70,7 +70,7 @@ def build_demo_dashboard_data(config: AppConfig) -> DashboardData:
     )
     return DashboardData(
         mode="demo",
-        status_label="Demo Data",
+        status_label="Demo Market",
         scan_result=result,
         history=tuple(repository.price_history()),
         source_health=source_health,
@@ -86,7 +86,7 @@ def _seed_historical_observations(config: AppConfig, repository: Repository) -> 
     )
     for days_ago, prices in price_series:
         observed_at = DEMO_NOW - timedelta(days=days_ago)
-        scan_id = repository.start_scan("19103", 1, observed_at)
+        scan_id = repository.start_scan(config.location.zip_code, 1, observed_at)
         scored: list[Offer] = []
         for raw in _historical_raw_offers(observed_at, prices):
             offer = normalize_offer(raw, config)
@@ -95,13 +95,13 @@ def _seed_historical_observations(config: AppConfig, repository: Repository) -> 
                 config.scoring.history_window_days,
                 now=observed_at,
             )
-            score, label = calculate_robbery_score(
+            score, label = calculate_deal_score(
                 offer,
                 config.scoring,
                 history,
                 now=observed_at,
             )
-            scored.append(offer.model_copy(update={"robbery_score": score, "robbery_label": label}))
+            scored.append(offer.model_copy(update={"deal_score": score, "deal_label": label}))
         repository.record_offers(scan_id, scored)
         repository.finish_scan(scan_id, observed_at, 1, len(scored))
 
