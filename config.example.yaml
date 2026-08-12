@@ -1,5 +1,5 @@
 location:
-  zip_code: "19103"
+  zip_code: "10001"
   maximum_distance_miles: 5
 
 brands:
@@ -92,24 +92,20 @@ sources:
         fulfillment_type: "delivery"
         notes: ["Availability and pricing may depend on the selected store"]
 
-    # Category and store pages help humans discover exact product URLs. They
+    # Category pages help humans discover exact product URLs. They
     # are intentionally never parsed as price offers.
     catalog_pages:
       - retailer: "GNC"
         url: "https://www.gnc.com/drinks/energy-drinks/"
-        local_store: "1625 Chestnut St, Philadelphia, PA 19103"
         note: "Official energy-drink catalog; exact product pages are listed above"
       - retailer: "The Vitamin Shoppe"
         url: "https://www.vitaminshoppe.com/c/food-drinks/drinks/energy-drinks"
-        local_store: "1701 Chestnut St, Philadelphia, PA 19103"
         note: "Official catalog; select an exact product page before enabling"
       - retailer: "ACME Markets"
         url: "https://www.acmemarkets.com/shop/aisles/beverages/energy-drinks-shots/energy-drinks-shots.html"
-        local_store: "1001 South St, Philadelphia, PA 19147"
         note: "Dynamic grocery catalog; no exact structured-price page is enabled"
       - retailer: "GIANT"
         url: "https://giantfoodstores.com/groceries/beverages/energy-drinks.html"
-        local_store: "60 N 23rd St, Philadelphia, PA 19103"
         note: "Official catalog; store selection can change price and availability"
       - retailer: "CVS"
         url: "https://www.cvs.com/shop/grocery/beverages/sport-energy-drinks"
@@ -146,10 +142,11 @@ sources:
 scoring:
   incredible_price_per_can: 1.00
   ordinary_price_per_can: 2.50
+  advertised_discount_full_credit_percent: 25
   history_window_days: 30
   minimum_history_samples: 3
 
 alerts:
-  minimum_robbery_score: 80
+  minimum_deal_score: 80
   maximum_price_per_can: 1.50
   notify_on_new_historical_low: true

@@ -20,8 +20,8 @@ def scan_json(result: ScanResult) -> str:
 def scan_csv(offers: list[Offer]) -> str:
     output = io.StringIO(newline="")
     fields = [
-        "score",
-        "label",
+        "deal_score",
+        "deal_label",
         "brand",
         "product_name",
         "flavor",
@@ -61,8 +61,8 @@ def _conditions(offer: Offer) -> str:
 
 def _csv_row(offer: Offer) -> dict[str, Any]:
     return {
-        "score": offer.robbery_score,
-        "label": offer.robbery_label,
+        "deal_score": offer.deal_score,
+        "deal_label": offer.deal_label,
         "brand": offer.canonical_brand,
         "product_name": offer.product_name,
         "flavor": offer.flavor,
@@ -96,7 +96,7 @@ def print_scan(result: ScanResult, console: Console) -> None:
     )
     table = Table(show_lines=False, header_style="bold")
     for heading, justify in (
-        ("Score", "right"),
+        ("Deal Score", "right"),
         ("Brand", "left"),
         ("Product / flavor", "left"),
         ("Pack", "right"),
@@ -110,8 +110,8 @@ def print_scan(result: ScanResult, console: Console) -> None:
     ):
         table.add_column(heading, justify=cast(Literal["left", "right"], justify))
     for offer in result.offers:
-        score = offer.robbery_score or 0
-        score_text = f"{score}\n{offer.robbery_label or ''}"
+        score = offer.deal_score or 0
+        score_text = f"{score}\n{offer.deal_label or ''}"
         if score >= 85:
             score_text = f"[bold green]{score_text}[/bold green]"
         product = offer.flavor or offer.product_line or offer.product_name

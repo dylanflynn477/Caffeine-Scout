@@ -17,7 +17,7 @@ from caffeine_scout.presentation import scan_csv, scan_json
 def test_no_duplicate_snapshot_within_same_scan(tmp_path: Path) -> None:
     repository = Repository(f"sqlite:///{tmp_path / 'history.db'}")
     now = datetime.now(UTC)
-    scan_id = repository.start_scan("19103", 1, now)
+    scan_id = repository.start_scan("10001", 1, now)
     offer = make_offer()
     assert repository.record_offers(scan_id, [offer, offer]) == 1
 
@@ -27,7 +27,7 @@ def test_history_latest_low_median_and_change(tmp_path: Path) -> None:
     prices = [Decimal("2.0000"), Decimal("1.5000"), Decimal("1.7500")]
     for index, price in enumerate(prices):
         observed = datetime.now(UTC) - timedelta(days=2 - index)
-        scan_id = repository.start_scan("19103", 1, observed)
+        scan_id = repository.start_scan("10001", 1, observed)
         offer = make_offer(
             listed_price=price * 12,
             effective_price=price * 12,
@@ -43,10 +43,10 @@ def test_history_latest_low_median_and_change(tmp_path: Path) -> None:
 
 
 def test_json_and_csv_output_are_machine_readable() -> None:
-    offer = make_offer(robbery_score=80, robbery_label="Moderate Discount")
+    offer = make_offer(deal_score=80, deal_label="Moderate Discount")
     result = ScanResult(
         scan_id=1,
-        zip_code="19103",
+        zip_code="10001",
         started_at=datetime.now(UTC),
         completed_at=datetime.now(UTC),
         sources_attempted=1,
@@ -59,3 +59,5 @@ def test_json_and_csv_output_are_machine_readable() -> None:
     rows = list(csv.DictReader(io.StringIO(scan_csv([offer]))))
     assert rows[0]["brand"] == "Ghost"
     assert rows[0]["effective_price"] == "18.00"
+    assert rows[0]["deal_score"] == "80"
+    assert rows[0]["deal_label"] == "Moderate Discount"

@@ -8,13 +8,13 @@ from conftest import make_offer
 from caffeine_scout.config import AppConfig
 from caffeine_scout.dashboard import (
     OfferFilters,
+    deal_score_breakdown_for_offer,
+    deal_score_distribution,
     filter_offers,
     history_chart,
     live_data_requires_action,
     offer_rows,
     retailer_price_chart,
-    robbery_distribution,
-    score_breakdown_for_offer,
     source_health_from_scan,
     summarize_offers,
 )
@@ -26,7 +26,7 @@ def test_demo_data_uses_real_models_scoring_and_persistence(config: AppConfig) -
     data = build_demo_dashboard_data(config)
     offers = data.scan_result.offers
     assert data.mode == "demo"
-    assert data.status_label == "Demo Data"
+    assert data.status_label == "Demo Market"
     assert {offer.canonical_brand for offer in offers} == {
         "Alani Nu",
         "Ghost",
@@ -35,7 +35,7 @@ def test_demo_data_uses_real_models_scoring_and_persistence(config: AppConfig) -
     }
     assert len({offer.retailer for offer in offers}) >= 4
     assert len(data.history) >= 16
-    assert all(offer.robbery_score is not None for offer in offers)
+    assert all(offer.deal_score is not None for offer in offers)
     assert any(offer.shipping_cost > 0 for offer in offers)
     assert any(offer.membership_required for offer in offers)
     assert any(offer.subscription_required for offer in offers)
@@ -63,14 +63,14 @@ def test_filter_sort_search_and_rows(config: AppConfig) -> None:
 def test_score_explanation_matches_final_score(config: AppConfig) -> None:
     data = build_demo_dashboard_data(config)
     offer = data.scan_result.offers[0]
-    breakdown = score_breakdown_for_offer(
+    breakdown = deal_score_breakdown_for_offer(
         offer,
         config.scoring,
         data.history,
         now=DEMO_NOW,
     )
-    assert breakdown.final_score == offer.robbery_score
-    assert breakdown.label == offer.robbery_label
+    assert breakdown.final_score == offer.deal_score
+    assert breakdown.label == offer.deal_label
     assert breakdown.raw_score == (
         breakdown.absolute_value_points
         + breakdown.historical_savings_points
@@ -83,7 +83,7 @@ def test_score_explanation_matches_final_score(config: AppConfig) -> None:
 def test_chart_preparation_is_labeled_and_historical(config: AppConfig) -> None:
     data = build_demo_dashboard_data(config)
     retailer_rows = retailer_price_chart(data.scan_result.offers)
-    distribution = robbery_distribution(data.scan_result.offers)
+    distribution = deal_score_distribution(data.scan_result.offers)
     c4_history = history_chart(data.history, brand="C4")
     assert retailer_rows and set(retailer_rows[0]) == {
         "Retailer",
@@ -101,14 +101,14 @@ def test_empty_dashboard_transformations(config: AppConfig) -> None:
     assert offer_rows([]) == []
     assert retailer_price_chart([]) == []
     assert history_chart(tuple()) == []
-    assert sum(int(row["Offers"]) for row in robbery_distribution([])) == 0
+    assert sum(int(row["Offers"]) for row in deal_score_distribution([])) == 0
 
 
 def test_partial_source_failure_is_compact() -> None:
     now = datetime.now(UTC)
     result = ScanResult(
         scan_id=1,
-        zip_code="19103",
+        zip_code="10001",
         started_at=now,
         completed_at=now,
         sources_attempted=2,

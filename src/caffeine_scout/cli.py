@@ -35,7 +35,7 @@ from caffeine_scout.sources.jsonld import JsonLdProductPageSource, StructuredPri
 
 app = typer.Typer(
     name="caffeine-scout",
-    help="Find energy-drink deals before your wallet gets mugged.",
+    help="Location-aware price intelligence and deal analysis for energy drinks.",
     no_args_is_help=True,
 )
 console = Console()
@@ -95,9 +95,7 @@ def scan(
             pickup_only=pickup_only,
         )
     )
-    result.offers = [
-        offer for offer in result.offers if (offer.robbery_score or 0) >= minimum_score
-    ]
+    result.offers = [offer for offer in result.offers if (offer.deal_score or 0) >= minimum_score]
     if format == "json":
         typer.echo(scan_json(result))
     elif format == "csv":

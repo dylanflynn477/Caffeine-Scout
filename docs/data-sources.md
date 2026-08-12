@@ -43,13 +43,13 @@ because the generic parser supports its markup shape.
 These adapters use bounded public catalog discovery. Target produced a permitted public
 result on July 22, 2026. CVS returned HTTP 403 during that run and stopped. ACME remains
 experimental and disabled because no permitted current price was verified. See
-[`LIVE_SCAN_EVIDENCE.md`](../LIVE_SCAN_EVIDENCE.md).
+the dated [source validation record](source-validation.md).
 
 ### GNC, The Vitamin Shoppe, and GIANT
 
-The example configuration contains public discovery or exact-page samples and nearby
-store context for ZIP 19103. Those entries are disabled until the user confirms access
-and current behavior. Their presence is not a claim that automation presently works.
+The example configuration contains location-neutral public discovery or exact-page
+samples. Those entries are disabled until the user confirms access and current behavior.
+Their presence is not a claim that automation presently works.
 
 ### Amazon
 

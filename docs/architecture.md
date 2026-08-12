@@ -26,7 +26,7 @@ retrieval and translation; shared application code owns every comparison rule.
 | `sources/*` | Retailer-specific retrieval and translation to `RawOffer` |
 | `normalization.py` | Parsing, exclusions, Decimal price math, validation, fingerprints |
 | `service.py` | Concurrent orchestration, isolation, history lookup, scoring, persistence |
-| `scoring.py` | Canonical Robbery Index formula and explanation |
+| `scoring.py` | Canonical Deal Score formula and explanation |
 | `database.py` | SQLAlchemy schema, snapshots, history, scan and source-error recording |
 | `dashboard.py` | Pure filtering, metrics, chart, and explanation transformations |
 | `demo.py` | Deterministic in-memory dataset passed through the real engine |
@@ -47,7 +47,7 @@ class RetailerSource(ABC):
 
 The permissive `RawOffer` model is the validation boundary, not a shortcut around shared
 logic. Adapters should preserve native product names, IDs, conditions, price evidence,
-and collection time. They should not calculate a Robbery Index or write snapshots.
+and collection time. They should not calculate a Deal Score or write snapshots.
 
 ## Effective-price invariants
 
@@ -59,6 +59,19 @@ price per can   = effective price / normalized purchase quantity
 Subscription, membership, rebate, and store-credit benefits are conditions unless the
 offer explicitly represents them. A `Buy 5 for $12` offer is a five-item, $12 purchase;
 it is never modeled as one $2.40 can.
+
+## Deal Score model
+
+The Deal Score is a deterministic, bounded 0-100 comparison metric. Its positive
+components are absolute price value (55 points), savings against a sufficiently sampled
+historical median (25), advertised discount (10), and convenience or availability (10).
+Shipping, conditional pricing, uncertain parsing, and stale or low-confidence evidence
+apply explicit penalties.
+
+Advertised-discount credit is proportional. The default configuration awards the full
+10 points at a 25% advertised discount, so a genuine 10% discount earns 4 points. Values
+at or above the threshold are capped at 10, and absent or zero discounts earn none. The
+threshold is configured with `scoring.advertised_discount_full_credit_percent`.
 
 ## Persistence model
 
@@ -89,3 +102,10 @@ The offers still pass through `service.scan`, normalization, score history, aler
 persistence. `web_app.py` loads this mode by default. A live scan requires selecting Live
 Scan and clicking its explicit action; importing or opening the dashboard cannot contact
 a retailer.
+
+## Compatibility note
+
+The Deal Score rename is intentionally clean: legacy scoring names are not accepted as
+aliases. Existing databases created with the earlier column names should be exported and
+recreated, or migrated explicitly, before upgrading. Machine-readable consumers should
+likewise use `deal_score` and `deal_label`.
